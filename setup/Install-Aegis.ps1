@@ -47,6 +47,12 @@ New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
 
 Copy-Item -Path (Join-Path $srcDir '*')   -Destination $TargetDir -Force
 Copy-Item -Path (Join-Path $assetDir '*') -Destination $TargetDir -Force
+
+# uninstall.ps1 должен лежать рядом со скриптами: он удаляет именно свою папку.
+$uninstall = Join-Path $PSScriptRoot 'uninstall.ps1'
+if (Test-Path -LiteralPath $uninstall) {
+    Copy-Item -LiteralPath $uninstall -Destination (Join-Path $TargetDir 'uninstall.ps1') -Force
+}
 Write-Host '  файлы скопированы' -ForegroundColor Green
 
 # --- settings.json: не перезаписываем пользовательские настройки ---
