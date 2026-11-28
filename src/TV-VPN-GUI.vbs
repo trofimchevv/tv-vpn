@@ -1,4 +1,4 @@
-﻿' Запуск Aegis TV без мелькающего консольного окна.
+﻿' Запуск TV VPN без мелькающего консольного окна.
 ' Само окно приложения запросит права администратора.
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")

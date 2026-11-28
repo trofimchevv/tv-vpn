@@ -61,14 +61,14 @@ curl.exe "http://192.168.1.50:9991/webos_rsa" -o "$env:USERPROFILE\.ssh\lg_webos
 | Переменная | Значение по умолчанию | Смысл |
 |---|---|---|
 | `TV_IP` | `192.168.1.50` | IP телевизора |
-| `AEGIS_PROXY` | `192.168.1.2:1080` | SOCKS-прокси на ПК (IP ПК : порт) |
+| `TVVPN_PROXY` | `192.168.1.2:1080` | SOCKS-прокси на ПК (IP ПК : порт) |
 | `TV_USER` | `prisoner` | пользователь SSH на webOS |
 
 Пример:
 
 ```powershell
 $env:TV_IP       = '192.168.1.50'
-$env:AEGIS_PROXY = '192.168.1.2:1080'
+$env:TVVPN_PROXY = '192.168.1.2:1080'
 ```
 
 IP вашего ПК в домашней сети можно узнать так:
@@ -121,8 +121,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\vpn\tv-ga
 Проверка и починка:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\vpn\Aegis-TV-Fix.ps1"
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\vpn\Aegis-TV-Reset.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\vpn\TV-VPN-Fix.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\vpn\TV-VPN-Reset.ps1"
 ```
 
 ---

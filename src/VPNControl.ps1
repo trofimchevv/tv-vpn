@@ -4,7 +4,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 $ErrorActionPreference = 'Stop'
 
-$guiMutex = New-Object System.Threading.Mutex($false, 'Global\aegis-vpn-gui')
+$guiMutex = New-Object System.Threading.Mutex($false, 'Global\tvvpn-vpn-gui')
 $guiAcquired = $false
 try { $guiAcquired = $guiMutex.WaitOne(0) } catch { $guiAcquired = $true }
 if (-not $guiAcquired) {
@@ -251,7 +251,7 @@ $cYellow = [System.Drawing.Color]::FromArgb(245, 158, 11)
 $cAccent = [System.Drawing.Color]::FromArgb(59, 130, 246)
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'Aegis VPN'
+$form.Text = 'TV VPN'
 $form.ClientSize = New-Object System.Drawing.Size(980, 720)
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedSingle'
@@ -283,7 +283,7 @@ if (Test-Path "$dir\app.png") {
   $logo.Image = $img
 }
 $form.Controls.Add($logo)
-[void](L 'Aegis VPN' 76 18 300 26 15 $true $cText $null)
+[void](L 'TV VPN' 76 18 300 26 15 $true $cText $null)
 [void](L 'Защищённый доступ · домашняя сеть' 76 44 400 18 8.5 $false $cDim $null)
 
 $topBadge = New-Object RoundPanel
@@ -413,14 +413,14 @@ $logBox.Font = New-Object System.Drawing.Font('Consolas', 8.2)
 $logBox.BorderStyle = 'None'
 $logCard.Controls.Add($logBox)
 
-$footer = L 'Aegis VPN · локальный шлюз 192.168.1.2 · DNS-over-HTTPS' 24 692 600 18 8 $false $cDim $null
+$footer = L 'TV VPN · локальный шлюз 192.168.1.2 · DNS-over-HTTPS' 24 692 600 18 8 $false $cDim $null
 $footerRight = L 'v1.0' 900 692 56 18 8 $false $cDim $null
 $footerRight.TextAlign = 'MiddleRight'
 
 # ---------- tray ----------
 $tray = New-Object System.Windows.Forms.NotifyIcon
 if (Test-Path $icoPath) { $tray.Icon = New-Object System.Drawing.Icon($icoPath) }
-$tray.Text = 'Aegis VPN'
+$tray.Text = 'TV VPN'
 $tray.Visible = $true
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $miOpen = $menu.Items.Add('Открыть панель')
@@ -471,7 +471,7 @@ function Get-State {
 function Set-State($s, $reason) {
   $m = $null
   try {
-    $m = New-Object System.Threading.Mutex($false, 'Local\aegis-vpn-state')
+    $m = New-Object System.Threading.Mutex($false, 'Local\tvvpn-vpn-state')
     try { [void]$m.WaitOne([TimeSpan]::FromSeconds(5)) } catch [System.Threading.AbandonedMutexException] { }
     $o = [ordered]@{ state = $s; updated = (Get-Date).ToString('o') }
     if ($reason) { $o['reason'] = $reason }
@@ -547,7 +547,7 @@ function Start-VpnOp($action) {
 
 function Toggle-Vpn {
   $st = Get-State
-  # Пока идёт подключение (в том числе из Aegis TV), кнопка должна
+  # Пока идёт подключение (в том числе из TV VPN), кнопка должна
   # выключать/отменять его, а не запускать второе "включить".
   if ($st.state -eq 'on' -or $st.state -eq 'connecting') {
     Start-VpnOp 'off'
@@ -711,13 +711,13 @@ $form.Add_Shown({
   if ($st.state -eq 'on') { Start-Check }
   Start-TVCheck
 
-  if ($env:AEGIS_SHOT) {
+  if ($env:TVVPN_SHOT) {
     $script:shotTimer = New-Object System.Windows.Forms.Timer
     $script:shotTimer.Interval = 5000
     $script:shotTimer.Add_Tick({
       $bmp = New-Object System.Drawing.Bitmap($form.Width, $form.Height)
       $form.DrawToBitmap($bmp, (New-Object System.Drawing.Rectangle(0, 0, $form.Width, $form.Height)))
-      $bmp.Save($env:AEGIS_SHOT, [System.Drawing.Imaging.ImageFormat]::Png)
+      $bmp.Save($env:TVVPN_SHOT, [System.Drawing.Imaging.ImageFormat]::Png)
       $bmp.Dispose()
       $script:shotTimer.Stop()
       $script:exiting = $true
@@ -726,7 +726,7 @@ $form.Add_Shown({
     $script:shotTimer.Start()
   } elseif ($StartHidden) {
     $form.Hide()
-    $tray.ShowBalloonTip(2500, 'Aegis VPN', 'VPN выключен. Панель свёрнута в трей.', 'Info')
+    $tray.ShowBalloonTip(2500, 'TV VPN', 'VPN выключен. Панель свёрнута в трей.', 'Info')
   }
 })
 
@@ -822,7 +822,7 @@ $timer.Add_Tick({
   $miServer.Enabled = ($st.state -eq 'on' -and -not $opRunning)
 
   if ($st.state -eq 'on' -and $proxyOk -and $proxyOk -ne $script:wasProxyUp -and $script:wasProxyUp -ne $null -and -not $script:wasProxyUp) {
-    $tray.ShowBalloonTip(3000, 'Aegis VPN', 'Защита восстановлена', 'Info')
+    $tray.ShowBalloonTip(3000, 'TV VPN', 'Защита восстановлена', 'Info')
   }
   $script:wasProxyUp = ($st.state -eq 'on' -and $proxyOk)
 
@@ -958,7 +958,7 @@ $form.Add_FormClosing({
     if ($st.state -eq 'connecting') { Stop-VpnForExit }
     $e.Cancel = $true
     $form.Hide()
-    $tray.ShowBalloonTip(2000, 'Aegis VPN', 'Панель свёрнута в трей', 'Info')
+    $tray.ShowBalloonTip(2000, 'TV VPN', 'Панель свёрнута в трей', 'Info')
   }
 })
 

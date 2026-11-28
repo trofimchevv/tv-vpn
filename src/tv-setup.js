@@ -5,7 +5,7 @@ const os = require('os');
 const { Client } = require('ssh2');
 
 const TV_IP = process.env.TV_IP || '192.168.1.50';
-const PROXY = process.env.AEGIS_PROXY || '192.168.1.2:1080';
+const PROXY = process.env.TVVPN_PROXY || '192.168.1.2:1080';
 const SSH_PORT = 9922;
 const SSH_USER = 'prisoner';
 const KEY_PATH = path.join(os.homedir(), '.ssh', 'lg_webos');

@@ -1,21 +1,21 @@
 ﻿#Requires -Version 5.1
 <#
-    Aegis TV - Reset (полный откат)
+    TV VPN - Reset (полный откат)
     -------------------------------
-    Убирает всё, что наделал Aegis-TV-Fix.ps1, и возвращает систему в состояние
+    Убирает всё, что наделал TV-VPN-Fix.ps1, и возвращает систему в состояние
     "как было до него":
       * останавливает все sing-box-tv.exe и dnsproxy.exe (с путями);
       * ПЕРЕД остановкой печатает последние строки singbox-tun.err.log - там настоящая причина;
-      * удаляет зависшие адаптеры AegisTvTun (включая скрытые остатки от упавших процессов);
-      * возвращает конфиги tv-tun*.json из самой свежей папки aegis-backup-<дата>;
+      * удаляет зависшие адаптеры TVVPNTvTun (включая скрытые остатки от упавших процессов);
+      * возвращает конфиги tv-tun*.json из самой свежей папки tvvpn-backup-<дата>;
       * снимает общий доступ (ICS) с TUN-адаптера, если он был включён;
-      * удаляет правило firewall "Aegis TV hotspot".
+      * удаляет правило firewall "TV VPN hotspot".
 
     Запускать от имени администратора.
 #>
 [CmdletBinding()]
 param(
-    [string]$TunName     = 'AegisTvTun',
+    [string]$TunName     = 'TVVPNTvTun',
     [string]$AppDir      = "$env:LOCALAPPDATA\vpn",
     [string]$TunExeDir   = (Join-Path $env:LOCALAPPDATA 'vpn'),
     [switch]$RemoveLogs
@@ -36,7 +36,7 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     exit 1
 }
 
-Head 'Aegis TV RESET - откат всех изменений'
+Head 'TV VPN RESET - откат всех изменений'
 
 # --- 1. Что сейчас запущено -------------------------------------------------
 Head '1. Процессы'
@@ -50,7 +50,7 @@ Head '2. Последние строки singbox-tun.err.log (это и есть
 $errCandidates = @(
     (Join-Path $AppDir 'singbox-tun.err.log'),
     (Join-Path $TunExeDir 'singbox-tun.err.log'),
-    (Join-Path $env:TEMP 'aegis-probe.err.log')
+    (Join-Path $env:TEMP 'tvvpn-probe.err.log')
 )
 $found = $false
 foreach ($f in $errCandidates) {
@@ -88,15 +88,15 @@ foreach ($a in $left) {
 }
 
 # --- 5. Возврат конфигов из бэкапа -----------------------------------------
-Head '5. Возврат конфигов из aegis-backup-<дата>'
+Head '5. Возврат конфигов из tvvpn-backup-<дата>'
 $backupDirs = @()
 foreach ($dir in @($TunExeDir, $AppDir)) {
     if (Test-Path -LiteralPath $dir) {
-        $backupDirs += Get-ChildItem -LiteralPath $dir -Directory -Filter 'aegis-backup-*' -ErrorAction SilentlyContinue
+        $backupDirs += Get-ChildItem -LiteralPath $dir -Directory -Filter 'tvvpn-backup-*' -ErrorAction SilentlyContinue
     }
 }
 if ($backupDirs.Count -eq 0) {
-    Warn 'бэкапов aegis-backup-* нет: значит Aegis-TV-Fix.ps1 на этой машине не запускался.'
+    Warn 'бэкапов tvvpn-backup-* нет: значит TV-VPN-Fix.ps1 на этой машине не запускался.'
     Warn 'Конфиги он не менял. Если tv-tun.json ты заменял руками - положи туда tv-tun-rollback.json.'
 } else {
     $newest = $backupDirs | Sort-Object LastWriteTime -Descending | Select-Object -First 1
@@ -133,11 +133,11 @@ try {
 
 # --- 7. Firewall ------------------------------------------------------------
 Head '7. Правило firewall'
-$rule = Get-NetFirewallRule -DisplayName 'Aegis TV hotspot' -ErrorAction SilentlyContinue
+$rule = Get-NetFirewallRule -DisplayName 'TV VPN hotspot' -ErrorAction SilentlyContinue
 if ($rule) {
-    try { Remove-NetFirewallRule -DisplayName 'Aegis TV hotspot' -ErrorAction Stop; Ok 'правило "Aegis TV hotspot" удалено' }
+    try { Remove-NetFirewallRule -DisplayName 'TV VPN hotspot' -ErrorAction Stop; Ok 'правило "TV VPN hotspot" удалено' }
     catch { Warn "не удалось удалить правило: $($_.Exception.Message)" }
-} else { No 'правила "Aegis TV hotspot" нет' }
+} else { No 'правила "TV VPN hotspot" нет' }
 
 # --- 8. Логи ----------------------------------------------------------------
 if ($RemoveLogs) {
@@ -161,9 +161,9 @@ Write-Host ''
 Write-Host '  2) Если менял DNS адаптера - верни автоматическое получение:'
 Write-Host '     Get-NetAdapter | ForEach-Object { Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ResetServerAddresses }'
 Write-Host ''
-Write-Host '  3) Проверь, что адаптер AegisTvTun больше не висит:'
-Write-Host '     Get-NetAdapter -Name AegisTvTun -IncludeHidden'
+Write-Host '  3) Проверь, что адаптер TVVPNTvTun больше не висит:'
+Write-Host '     Get-NetAdapter -Name TVVPNTvTun -IncludeHidden'
 Write-Host ''
-Write-Host '  4) Дальше можно запускать обычный Aegis TV как до всех правок.'
+Write-Host '  4) Дальше можно запускать обычный TV VPN как до всех правок.'
 Write-Host ''
 Read-Host 'Enter для выхода'

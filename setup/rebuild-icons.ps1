@@ -124,7 +124,7 @@ function Convert-Icon([string]$path) {
   return [pscustomobject]@{ Path = $path; Sizes = ($prepared.Size -join ','); Length = $out.Length }
 }
 
-$icons = @('AegisTV-dark.ico', 'AegisTV-dark2.ico', 'app.ico')
+$icons = @('TVVPN-TV.ico', 'TVVPN-dark.ico', 'app.ico')
 foreach ($n in $icons) {
   $p = Join-Path $VpnDir $n
   if (-not (Test-Path -LiteralPath $p)) { Write-Output "skip $n (нет файла)"; continue }

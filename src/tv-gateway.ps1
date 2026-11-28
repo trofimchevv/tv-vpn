@@ -11,7 +11,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $tun2proxy = (Join-Path $env:LOCALAPPDATA 'vpn\tun2proxy-bin.exe')
-$fwName = 'Aegis TV gateway (LAN only)'
+$fwName = 'TV VPN gateway (LAN only)'
 $logFile = Join-Path $PSScriptRoot 'tv-gateway.log'
 
 # Google AS ranges that serve YouTube (web + video CDN).

@@ -1,11 +1,11 @@
 ﻿#Requires -Version 5.1
 <#
-    Aegis TV - Diagnose
+    TV VPN - Diagnose
     -------------------
     Собирает в один файл всё, что нужно, чтобы понять, почему не поднимается TUN.
 
     Запускать от имени администратора (правый клик -> Запустить от имени администратора).
-    Результат: aegis-diagnose.txt рядом со скриптом. Пришли его целиком.
+    Результат: tvvpn-diagnose.txt рядом со скриптом. Пришли его целиком.
 
     Важно: sing-box пишет свой лог в stderr, поэтому singbox-tun.log всегда пустой,
     а настоящие ошибки - в singbox-tun.err.log. Скрипт проверяет оба.
@@ -14,7 +14,7 @@
 param(
     [string]$SingBoxExe = '',
     [string[]]$SearchDirs = @("$env:LOCALAPPDATA\vpn", (Join-Path $env:LOCALAPPDATA 'vpn'), "$env:LOCALAPPDATA\vpn"),
-    [string]$TunName = 'AegisTvTun'
+    [string]$TunName = 'TVVPNTvTun'
 )
 
 $ErrorActionPreference = 'Continue'
@@ -35,7 +35,7 @@ $identity  = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = New-Object Security.Principal.WindowsPrincipal($identity)
 $isAdmin   = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 
-Head 'Aegis TV diagnose'
+Head 'TV VPN diagnose'
 W "время:      $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
 W "пользователь: $($identity.Name)"
 W "админ:       $isAdmin"
@@ -75,7 +75,7 @@ if ($SingBoxExe -and (Test-Path -LiteralPath $SingBoxExe)) {
     }
 }
 if (-not $exe) {
-    W 'sing-box-tv.exe НЕ НАЙДЕН. Укажи путь: .\Diagnose-Aegis.ps1 -SingBoxExe "C:\path\sing-box-tv.exe"'
+    W 'sing-box-tv.exe НЕ НАЙДЕН. Укажи путь: .\Diagnose-TV-VPN.ps1 -SingBoxExe "C:\path\sing-box-tv.exe"'
 } else {
     W "найден: $exe"
     W "версия: $((& $exe version 2>&1 | Out-String).Trim() -replace '\s+', ' ')"
@@ -189,8 +189,8 @@ if (-not $exe) {
 
     $cfg = ($cfgFiles | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
     W "конфиг: $cfg"
-    $tmpOut = Join-Path $env:TEMP 'aegis-probe.out.log'
-    $tmpErr = Join-Path $env:TEMP 'aegis-probe.err.log'
+    $tmpOut = Join-Path $env:TEMP 'tvvpn-probe.out.log'
+    $tmpErr = Join-Path $env:TEMP 'tvvpn-probe.err.log'
     Remove-Item -LiteralPath $tmpOut, $tmpErr -ErrorAction SilentlyContinue
 
     $proc = Start-Process -FilePath $exe -ArgumentList @('run', '-c', "`"$cfg`"") `
@@ -220,7 +220,7 @@ if (-not $exe) {
 }
 
 # --- 8. Итог ----------------------------------------------------------------
-$reportPath = Join-Path $PSScriptRoot 'aegis-diagnose.txt'
+$reportPath = Join-Path $PSScriptRoot 'tvvpn-diagnose.txt'
 $lines | Out-File -LiteralPath $reportPath -Encoding UTF8
 W ''
 Head "Отчёт сохранён: $reportPath"

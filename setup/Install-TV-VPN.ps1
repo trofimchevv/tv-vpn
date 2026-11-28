@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Устанавливает Aegis VPN / Aegis TV из этого репозитория.
+    Устанавливает TV VPN из этого репозитория.
 
 .DESCRIPTION
     Копирует src\* и assets\* в папку установки (по умолчанию %LOCALAPPDATA%\vpn),
@@ -20,10 +20,10 @@
     Не прописывать автозапуск службы при входе в систему.
 
 .EXAMPLE
-    powershell -NoProfile -ExecutionPolicy Bypass -File .\setup\Install-Aegis.ps1
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\setup\Install-TV-VPN.ps1
 
 .EXAMPLE
-    .\setup\Install-Aegis.ps1 -TargetDir 'D:\Apps\Aegis' -NoAutostart
+    .\setup\Install-TV-VPN.ps1 -TargetDir 'D:\Apps\TV VPN' -NoAutostart
 #>
 param(
     [string]$TargetDir = (Join-Path $env:LOCALAPPDATA 'vpn'),
@@ -42,7 +42,7 @@ foreach ($p in @($srcDir, $assetDir)) {
     if (-not (Test-Path -LiteralPath $p)) { throw "Не найдена папка: $p" }
 }
 
-Write-Host "Установка Aegis в: $TargetDir" -ForegroundColor Cyan
+Write-Host "Установка TV VPN в: $TargetDir" -ForegroundColor Cyan
 New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
 
 Copy-Item -Path (Join-Path $srcDir '*')   -Destination $TargetDir -Force
@@ -72,24 +72,24 @@ if (-not $NoShortcuts) {
     $wscript = Join-Path $env:WINDIR 'System32\wscript.exe'
     $ps      = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
 
-    $tvLnk = Join-Path $desktop 'Aegis TV.lnk'
+    $tvLnk = Join-Path $desktop 'TV VPN.lnk'
     $s = $ws.CreateShortcut($tvLnk)
     $s.TargetPath       = $wscript
-    $s.Arguments        = '"' + (Join-Path $TargetDir 'Aegis TV.vbs') + '"'
+    $s.Arguments        = '"' + (Join-Path $TargetDir 'TV-VPN-GUI.vbs') + '"'
     $s.WorkingDirectory = $TargetDir
-    $s.IconLocation     = (Join-Path $TargetDir 'AegisTV.ico') + ',0'
-    $s.Description      = 'Aegis TV — интернет для телевизора'
+    $s.IconLocation     = (Join-Path $TargetDir 'TVVPN-TV.ico') + ',0'
+    $s.Description      = 'TV VPN — интернет для телевизора'
     $s.Save()
     Write-Host "  ярлык: $tvLnk" -ForegroundColor Green
 
-    $vpnLnk = Join-Path $desktop 'Aegis VPN.lnk'
+    $vpnLnk = Join-Path $desktop 'VPN.lnk'
     $s = $ws.CreateShortcut($vpnLnk)
     $s.TargetPath       = $ps
     $s.Arguments        = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' +
                           (Join-Path $TargetDir 'VPNControl.ps1') + '"'
     $s.WorkingDirectory = $TargetDir
-    $s.IconLocation     = (Join-Path $TargetDir 'AegisVPN.ico') + ',0'
-    $s.Description      = 'Aegis VPN — защищённый доступ'
+    $s.IconLocation     = (Join-Path $TargetDir 'app.ico') + ',0'
+    $s.Description      = 'TV VPN — защищённый доступ'
     $s.Save()
     Write-Host "  ярлык: $vpnLnk" -ForegroundColor Green
 }
@@ -100,8 +100,8 @@ if (-not $NoAutostart) {
     New-Item -Path $runKey -Force | Out-Null
     $value = '"' + (Join-Path $env:WINDIR 'System32\wscript.exe') + '" "' +
              (Join-Path $TargetDir 'launch.vbs') + '"'
-    Set-ItemProperty -Path $runKey -Name 'Aegis VPN' -Value $value
-    Write-Host '  автозапуск включён (HKCU\...\Run\Aegis VPN)' -ForegroundColor Green
+    Set-ItemProperty -Path $runKey -Name 'TV VPN' -Value $value
+    Write-Host '  автозапуск включён (HKCU\...\Run\TV VPN)' -ForegroundColor Green
 }
 
 Write-Host ''
@@ -111,4 +111,4 @@ Write-Host $TargetDir
 Write-Host '  2. Отредактируйте ' -NoNewline
 Write-Host $settingsPath
 Write-Host '  3. Соберите config.json (src\build-config.ps1) из своих ссылок'
-Write-Host '  4. Запустите ярлык «Aegis TV»'
+Write-Host '  4. Запустите ярлык «TV VPN»'

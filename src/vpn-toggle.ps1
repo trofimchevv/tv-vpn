@@ -21,14 +21,14 @@ $selector = Join-Path $dir 'vpn-select-youtube.ps1'
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
-public class AegisFg {
+public class TVVPNFg {
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool f);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 }
 "@
-$prevFg = [AegisFg]::GetForegroundWindow()
+$prevFg = [TVVPNFg]::GetForegroundWindow()
 
 function Log($m) {
   try { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [$Action] $m" | Add-Content -Path $log -Encoding UTF8 } catch {}
@@ -77,7 +77,7 @@ function Invoke-StateLock {
   param([scriptblock]$Body)
   $m = $null
   try {
-    $m = New-Object System.Threading.Mutex($false, 'Local\aegis-vpn-state')
+    $m = New-Object System.Threading.Mutex($false, 'Local\tvvpn-vpn-state')
     try { [void]$m.WaitOne([TimeSpan]::FromSeconds(5)) } catch [System.Threading.AbandonedMutexException] { }
     return (& $Body)
   } finally {
@@ -132,9 +132,9 @@ function Hide-Happ {
     Add-Type @"
 using System;
 using System.Runtime.InteropServices;
-public class AegisWin { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); }
+public class TVVPNWin { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); }
 "@
-    Get-Process Happ -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { [void][AegisWin]::ShowWindow($_.MainWindowHandle, 6) }
+    Get-Process Happ -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { [void][TVVPNWin]::ShowWindow($_.MainWindowHandle, 6) }
   } catch {}
 }
 
@@ -142,13 +142,13 @@ function Restore-FgIfHapp {
   try {
     $hp = Get-Process Happ -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
     if (-not $hp) { return }
-    $fg = [AegisFg]::GetForegroundWindow()
+    $fg = [TVVPNFg]::GetForegroundWindow()
     if ($fg -eq $hp.MainWindowHandle -and $prevFg -ne [IntPtr]::Zero -and $prevFg -ne $hp.MainWindowHandle) {
       $fgPid = 0
-      [void][AegisFg]::GetWindowThreadProcessId($fg, [ref]$fgPid)
-      [void][AegisFg]::AttachThreadInput([uint32]$PID, $fgPid, $true)
-      [void][AegisFg]::SetForegroundWindow($prevFg)
-      [void][AegisFg]::AttachThreadInput([uint32]$PID, $fgPid, $false)
+      [void][TVVPNFg]::GetWindowThreadProcessId($fg, [ref]$fgPid)
+      [void][TVVPNFg]::AttachThreadInput([uint32]$PID, $fgPid, $true)
+      [void][TVVPNFg]::SetForegroundWindow($prevFg)
+      [void][TVVPNFg]::AttachThreadInput([uint32]$PID, $fgPid, $false)
     }
   } catch {}
 }
@@ -175,11 +175,11 @@ function Clear-StaleSystemProxy {
   } catch { Log ('proxy cleanup failed: ' + $_.Exception.Message) }
 }
 
-$happMarker = Join-Path $dir 'aegis-started-happ.json'
+$happMarker = Join-Path $dir 'tvvpn-started-happ.json'
 
 function Stop-Vpn {
   Get-Process sing-box -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-  # Happ закрываем только если его запустил сам Aegis. Если Happ уже был
+  # Happ закрываем только если его запустил сам TV VPN. Если Happ уже был
   # запущен пользователем, оставляем его и его прокси работать.
   $killHapp = $false
   if (Test-Path $happMarker) {
@@ -203,7 +203,7 @@ function Start-SingBox {
 }
 
 function Run-Selector {
-  $out = Join-Path $env:TEMP ('aegis_sel_' + [Guid]::NewGuid().ToString('N') + '.txt')
+  $out = Join-Path $env:TEMP ('tvvpn_sel_' + [Guid]::NewGuid().ToString('N') + '.txt')
   try {
     $p = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',$selector) -WindowStyle Hidden -PassThru -RedirectStandardOutput $out
     # Не ждём селектор слепо: при "выключить" убиваем его вместе с детьми,
@@ -255,7 +255,7 @@ try {
     Stop-Vpn
     Start-Sleep 2
     # 10808 может остаться живым намеренно: если Happ был запущен пользователем,
-    # Aegis его не закрывает. Признак успеха — погас собственный прокси 1080.
+    # TV VPN его не закрывает. Признак успеха — погас собственный прокси 1080.
     $ok = -not (Test-Port 1080)
     Log ('disabled: proxy1080={0} happ10808={1}' -f (Test-Port 1080), (Test-Port 10808))
     if ($ok) { 'off' } else { 'off-partial' }
@@ -282,7 +282,7 @@ try {
     Exit-IfCancelled
   }
 
-  # Запоминаем, был ли Happ запущен до Aegis: при выключении не закрываем
+  # Запоминаем, был ли Happ запущен до TV VPN: при выключении не закрываем
   # чужой Happ, иначе у пользователя пропадут Telegram и интернет через Happ.
   if (-not (Test-Path $happMarker)) {
     try {
@@ -314,7 +314,7 @@ try {
   if (-not (Test-Happ)) {
     Log 'Happ uplink not ready, trying connect helper'
     $hc = Join-Path $dir 'happ-connect.ps1'
-    $out = Join-Path $env:TEMP ('aegis_hc_' + [Guid]::NewGuid().ToString('N') + '.txt')
+    $out = Join-Path $env:TEMP ('tvvpn_hc_' + [Guid]::NewGuid().ToString('N') + '.txt')
     $null = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',$hc) -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput $out
     Remove-Item $out -Force -ErrorAction SilentlyContinue
     Exit-IfCancelled

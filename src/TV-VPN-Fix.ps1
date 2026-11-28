@@ -1,21 +1,21 @@
 ﻿#Requires -Version 5.1
 <#
-    Aegis TV - Fix
+    TV VPN - Fix
     ----------------
     Кладёт исправленный конфиг sing-box, поднимает туннель и, главное,
     заставляет ICS раздавать хот-спот именно через TUN-адаптер.
     Запускать от имени администратора (правый клик -> Запустить от имени администратора).
 
-    Файлы должны лежать рядом: Aegis-TV-Fix.ps1 и tv-tun.json
+    Файлы должны лежать рядом: TV-VPN-Fix.ps1 и tv-tun.json
 
     Режимы:
-      .\Aegis-TV-Fix.ps1            - починить и запустить
-      .\Aegis-TV-Fix.ps1 -CheckOnly - только проверить текущее состояние
+      .\TV-VPN-Fix.ps1            - починить и запустить
+      .\TV-VPN-Fix.ps1 -CheckOnly - только проверить текущее состояние
 #>
 [CmdletBinding()]
 param(
     [string]$SingBoxExe = (Join-Path $env:LOCALAPPDATA 'vpn\sing-box-tv.exe'),
-    [string]$TunName    = 'AegisTvTun',
+    [string]$TunName    = 'TVVPNTvTun',
     [string]$HotspotIp  = '192.168.137.1',
     [int]$SocksPort     = 0,
     [switch]$CheckOnly
@@ -24,7 +24,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $report = New-Object System.Collections.Generic.List[string]
 
-function Say([string]$m)  { Write-Host "[Aegis] $m";          $report.Add("[....] $m") | Out-Null }
+function Say([string]$m)  { Write-Host "[TV VPN] $m";          $report.Add("[....] $m") | Out-Null }
 function Ok([string]$m)   { Write-Host "[ OK ] $m" -ForegroundColor Green;  $report.Add("[ OK ] $m") | Out-Null }
 function Warn([string]$m) { Write-Host "[WARN] $m" -ForegroundColor Yellow; $report.Add("[WARN] $m") | Out-Null }
 function Fail([string]$m) { Write-Host "[FAIL] $m" -ForegroundColor Red;    $report.Add("[FAIL] $m") | Out-Null }
@@ -42,7 +42,7 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 $exePath = $SingBoxExe
 if (-not (Test-Path -LiteralPath $exePath)) {
     Fail "Не найден sing-box: $exePath"
-    Fail 'Укажи путь вручную:  .\Aegis-TV-Fix.ps1 -SingBoxExe "C:\path\sing-box-tv.exe"'
+    Fail 'Укажи путь вручную:  .\TV-VPN-Fix.ps1 -SingBoxExe "C:\path\sing-box-tv.exe"'
     Read-Host 'Enter для выхода'
     exit 1
 }
@@ -72,7 +72,7 @@ if ($SocksPort -le 0) {
 }
 if ($SocksPort -le 0) {
     Fail 'Не нашёл локальный SOCKS-порт Happ (10808/1080/2080). Сначала включи VPN в самом Happ.'
-    Fail 'Если порт другой, запусти:  .\Aegis-TV-Fix.ps1 -SocksPort 12345'
+    Fail 'Если порт другой, запусти:  .\TV-VPN-Fix.ps1 -SocksPort 12345'
     Read-Host 'Enter для выхода'
     exit 1
 }
@@ -99,7 +99,7 @@ if (-not (Test-Path -LiteralPath $srcCfg)) {
 
 if (-not $CheckOnly) {
     $stamp  = Get-Date -Format 'yyyyMMdd-HHmmss'
-    $backup = Join-Path $workDir "aegis-backup-$stamp"
+    $backup = Join-Path $workDir "tvvpn-backup-$stamp"
     New-Item -ItemType Directory -Path $backup -Force | Out-Null
     Get-ChildItem -LiteralPath $workDir -Filter 'tv-tun*.json' -ErrorAction SilentlyContinue | Copy-Item -Destination $backup -Force
     Ok "старые конфиги сохранены в $backup"
@@ -159,7 +159,7 @@ if (-not $tun) {
         Say 'последние строки singbox-tun.err.log:'
         Get-Content -LiteralPath $errLog -Tail 20 | ForEach-Object { Write-Host "    $_" }
     }
-    $report | Out-File -LiteralPath (Join-Path $workDir 'Aegis-TV-Fix-report.txt') -Encoding UTF8
+    $report | Out-File -LiteralPath (Join-Path $workDir 'TV-VPN-Fix-report.txt') -Encoding UTF8
     Read-Host 'Enter для выхода'
     exit 1
 }
@@ -175,7 +175,7 @@ if ($hsAddr) {
     $hsAlias = $hsAddr.InterfaceAlias
     Ok "хот-спот: $hsAlias ($HotspotIp)"
 } else {
-    Warn "адреса $HotspotIp нет: хот-спот выключен. Включи его в Aegis TV и запусти этот файл ещё раз."
+    Warn "адреса $HotspotIp нет: хот-спот выключен. Включи его в TV VPN и запусти этот файл ещё раз."
 }
 
 # --- 8. IP forwarding -------------------------------------------------------
@@ -243,7 +243,7 @@ if ($icsPublic -and $icsPublic.Name -eq $TunName) {
 # --- 10. Firewall -----------------------------------------------------------
 if (-not $CheckOnly) {
     try {
-        $ruleName = 'Aegis TV hotspot'
+        $ruleName = 'TV VPN hotspot'
         Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
         New-NetFirewallRule -DisplayName $ruleName -Direction Inbound -Action Allow -Protocol Any `
                             -RemoteAddress '192.168.137.0/24' -Profile Any | Out-Null
@@ -286,9 +286,9 @@ if ($tvHits -gt 0) {
 }
 
 # --- 13. Отчёт --------------------------------------------------------------
-$reportPath = Join-Path $workDir 'Aegis-TV-Fix-report.txt'
+$reportPath = Join-Path $workDir 'TV-VPN-Fix-report.txt'
 $header = @(
-    "Aegis TV fix report",
+    "TV VPN fix report",
     "date: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
     "sing-box: $exePath",
     "version: $($versionText -replace '\s+', ' ')",

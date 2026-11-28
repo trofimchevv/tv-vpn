@@ -1,4 +1,4 @@
-# Aegis VPN / Aegis TV
+# TV VPN
 
 Пульт управления VPN-туннелем и режимом «интернет для телевизора» для Windows.
 Написано на PowerShell + WPF (XAML), без сторонних NuGet-пакетов и без установки
@@ -14,12 +14,12 @@
 
 - **VPN-режим** — запуск/остановка внешнего SOCKS5-клиента (Happ или любой
   другой на `127.0.0.1:10808`) и контроль состояния туннеля.
-- **Aegis TV** — разворачивает точку доступа Windows, поднимает TUN-прокси
+- **TV VPN** — разворачивает точку доступа Windows, поднимает TUN-прокси
   (sing-box) и пропускает интернет на телевизор.
 - **Восстановление сети** — если туннель «упал», скрипты возвращают систему в
   рабочее состояние, не ломая обычный интернет.
 - **GUI** на WPF: кнопка питания, статусы, темы оформления, настройки хотспота.
-- **Диагностика** — `Diagnose-Aegis.ps1` проверяет порты, процессы, правила
+- **Диагностика** — `Diagnose-TV-VPN.ps1` проверяет порты, процессы, правила
   firewall и состояние точки доступа.
 
 ---
@@ -40,7 +40,7 @@
 
 ### 2. VPN-клиент
 
-Aegis не содержит собственного VPN-протокола. Он управляет внешним клиентом,
+TV VPN не содержит собственного VPN-протокола. Он управляет внешним клиентом,
 который поднимает локальный **SOCKS5-прокси на порту `10808`**.
 
 - **Happ** — клиент, под который рассчитана интеграция (пути установки ищутся в
@@ -103,21 +103,21 @@ Aegis не содержит собственного VPN-протокола. О�
 tv-vpn/
 ├─ src/                     исполняемые скрипты (копируются в %LOCALAPPDATA%\vpn)
 │  ├─ TV-VPN.ps1            движок TV-режима
-│  ├─ TV-VPN-GUI.ps1        WPF-интерфейс Aegis TV
-│  ├─ VPNControl.ps1        интерфейс Aegis VPN
+│  ├─ TV-VPN-GUI.ps1        WPF-интерфейс TV VPN
+│  ├─ VPNControl.ps1        интерфейс TV VPN
 │  ├─ vpn-toggle.ps1        включение/выключение туннеля
 │  ├─ watchdog*.ps1         контроль и авто-восстановление
 │  ├─ boot.ps1              запуск службы при входе
 │  ├─ build-config.ps1      сборка config.json из ваших ссылок
-│  ├─ Diagnose-Aegis.ps1    диагностика
-│  ├─ Aegis-TV-*.ps1        настройка/сброс TV-режима
+│  ├─ Diagnose-TV-VPN.ps1    диагностика
+│  ├─ TV-VPN-*.ps1        настройка/сброс TV-режима
 │  ├─ *hotspot*.ps1         точка доступа Windows
 │  ├─ happ-connect.ps1      драйвер клиента Happ
 │  ├─ tv-*.js               настройка LG webOS по SSH
 │  └─ *.vbs / *.bat         ярлыки запуска без окна консоли
 ├─ assets/                  иконки и логотип
 ├─ setup/                   установка и удаление
-│  ├─ Install-Aegis.ps1     установка из этого репозитория
+│  ├─ Install-TV-VPN.ps1     установка из этого репозитория
 │  ├─ uninstall.ps1         удаление
 │  └─ rebuild-icons.ps1     пересборка .ico
 ├─ examples/                шаблоны настроек
@@ -130,24 +130,27 @@ tv-vpn/
 
 ## Быстрый старт
 
+Можно клонировать репозиторий или скачать готовый архив со страницы
+[Releases](https://github.com/trofimchevv/tv-vpn/releases).
+
 ```powershell
 git clone https://github.com/trofimchevv/tv-vpn.git
 cd tv-vpn
 
 # 1) Установить в %LOCALAPPDATA%\vpn и создать ярлыки
-powershell -NoProfile -ExecutionPolicy Bypass -File .\setup\Install-Aegis.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\setup\Install-TV-VPN.ps1
 
 # 2) Положить sing-box-tv.exe в %LOCALAPPDATA%\vpn
 # 3) Отредактировать %LOCALAPPDATA%\vpn\settings.json (SSID и пароль)
 # 4) Запустить
-wscript.exe "%LOCALAPPDATA%\vpn\Aegis TV.vbs"
+wscript.exe "%LOCALAPPDATA%\vpn\TV-VPN-GUI.vbs"
 ```
 
 Установщик:
 
 - копирует `src\*` и `assets\*` в `%LOCALAPPDATA%\vpn`;
 - создаёт `settings.json` из шаблона, если его ещё нет;
-- добавляет ярлыки «Aegis TV» и «Aegis VPN» на рабочий стол;
+- добавляет ярлыки «TV VPN» (телевизор) и «VPN» на рабочий стол;
 - по желанию прописывает автозапуск службы при входе в систему.
 
 Флаги: `-TargetDir <путь>`, `-NoShortcuts`, `-NoAutostart`.
@@ -160,8 +163,8 @@ wscript.exe "%LOCALAPPDATA%\vpn\Aegis TV.vbs"
 
 ```json
 {
-  "profileName": "Aegis TV",
-  "ssid": "Aegis TV",
+  "profileName": "TV VPN",
+  "ssid": "TV VPN",
   "password": "ChangeMe-1234",
   "stars": "anim"
 }
@@ -188,9 +191,9 @@ wscript.exe "%LOCALAPPDATA%\vpn\Aegis TV.vbs"
 
 ## Режим TV
 
-1. Включите мобильную точку доступа Windows (Aegis делает это сам).
+1. Включите мобильную точку доступа Windows (TV VPN делает это сам).
 2. Подключите телевизор к этой сети.
-3. Aegis поднимает TUN-прокси и направляет трафик телевизора в туннель.
+3. TV VPN поднимает TUN-прокси и направляет трафик телевизора в туннель.
 
 Адрес шлюза точки доступа Windows — `192.168.137.1` (стандарт ICS).
 Если у вас нестандартная схема, поправьте параметры `-HotspotIp` / `-LanCidr`
@@ -204,10 +207,10 @@ wscript.exe "%LOCALAPPDATA%\vpn\Aegis TV.vbs"
 
 ```powershell
 git pull
-powershell -NoProfile -ExecutionPolicy Bypass -File .\setup\Install-Aegis.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\setup\Install-TV-VPN.ps1
 ```
 
-`Install-Aegis.ps1` не перезаписывает `settings.json` и `config.json`, поэтому
+`Install-TV-VPN.ps1` не перезаписывает `settings.json` и `config.json`, поэтому
 ваши настройки сохранятся.
 
 ## Удаление
@@ -221,7 +224,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\vpn\unins
 ## Диагностика
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\vpn\Diagnose-Aegis.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\vpn\Diagnose-TV-VPN.ps1"
 ```
 
 Частые проблемы:

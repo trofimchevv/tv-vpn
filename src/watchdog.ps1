@@ -37,7 +37,7 @@ function Get-VpnState {
 function Set-VpnState($s, $reason) {
   $m = $null
   try {
-    $m = New-Object System.Threading.Mutex($false, 'Local\aegis-vpn-state')
+    $m = New-Object System.Threading.Mutex($false, 'Local\tvvpn-vpn-state')
     try { [void]$m.WaitOne([TimeSpan]::FromSeconds(5)) } catch [System.Threading.AbandonedMutexException] { }
     $o = [ordered]@{ state = $s; updated = (Get-Date).ToString('o') }
     if ($reason) { $o['reason'] = $reason }
@@ -88,7 +88,7 @@ function Start-DnsProxy {
 function Stop-VpnProcesses([switch]$IncludeHapp) {
   $n = 0
   # Happ может быть личным клиентом пользователя (Telegram/интернет).
-  # При обычном state=off его не трогаем; закрываем только вместе с Aegis,
+  # При обычном state=off его не трогаем; закрываем только вместе с TV VPN,
   # когда он сам запустил Happ и операция зависла/сломалась.
   $names = @('sing-box')
   if ($IncludeHapp) { $names += @('Happ','xray') }
@@ -104,7 +104,7 @@ function Stop-VpnProcesses([switch]$IncludeHapp) {
 }
 
 function Invoke-HiddenPs1($file) {
-  $out = Join-Path $env:TEMP ('aegis_wd_' + [Guid]::NewGuid().ToString('N') + '.txt')
+  $out = Join-Path $env:TEMP ('tvvpn_wd_' + [Guid]::NewGuid().ToString('N') + '.txt')
   try {
     $null = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',$file) -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput $out
     if (Test-Path $out) { return (Get-Content $out -Raw) }
@@ -182,7 +182,7 @@ try {
     if ($age -gt 5) {
       Log 'connecting stuck > 5m -> force off'
       Set-VpnState 'off' 'stalled'
-      Remove-Item (Join-Path $dir 'aegis-started-happ.json') -Force -ErrorAction SilentlyContinue
+      Remove-Item (Join-Path $dir 'tvvpn-started-happ.json') -Force -ErrorAction SilentlyContinue
       $null = Stop-VpnProcesses -IncludeHapp
     } else {
       exit 0
@@ -191,9 +191,9 @@ try {
 
   $st = Get-VpnState
   if ($st.state -ne 'on') {
-    # state=off означает «Aegis не нужен». Личный Happ пользователя
+    # state=off означает «TV VPN не нужен». Личный Happ пользователя
     # оставляем работать, иначе пропадает Telegram и интернет.
-    Remove-Item (Join-Path $dir 'aegis-started-happ.json') -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $dir 'tvvpn-started-happ.json') -Force -ErrorAction SilentlyContinue
     $n = Stop-VpnProcesses
     if ($n -gt 0) { Log "state=off -> stopped $n VPN processes" }
     $dp = Get-Process dnsproxy -ErrorAction SilentlyContinue

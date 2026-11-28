@@ -19,7 +19,7 @@ if (-not $Validate -and -not $Demo -and -not $Render -and -not $NoStart -and -no
 # Закрываем зависший/старый экземпляр интерфейса, чтобы не оставалось «мёртвых» окон и трея.
 function Stop-StaleGui {
     Get-Process powershell -ErrorAction SilentlyContinue | Where-Object {
-        $_.Id -ne $PID -and $_.MainWindowTitle -eq 'Aegis TV'
+        $_.Id -ne $PID -and $_.MainWindowTitle -eq 'TV VPN — телевизор'
     } | ForEach-Object {
         try { Stop-Process -Id $_.Id -Force -ErrorAction Stop } catch { }
     }
@@ -28,11 +28,11 @@ if (-not $Validate -and -not $Render) { Stop-StaleGui }
 
 # Один экземпляр GUI.
 if (-not $Validate -and -not $Demo -and -not $Render) {
-    $script:GuiMutex = New-Object System.Threading.Mutex($false, 'Local\AegisTvVpnGui')
+    $script:GuiMutex = New-Object System.Threading.Mutex($false, 'Local\TVVPNTvVpnGui')
     try {
         if (-not $script:GuiMutex.WaitOne(0)) {
             Add-Type -AssemblyName PresentationFramework -ErrorAction SilentlyContinue
-            [System.Windows.MessageBox]::Show('Aegis TV уже запущен. Окно свёрнуто в трей.', 'Aegis TV', 'OK', 'Information') | Out-Null
+            [System.Windows.MessageBox]::Show('TV VPN уже запущен. Окно свёрнуто в трей.', 'TV VPN', 'OK', 'Information') | Out-Null
             exit 0
         }
     } catch [System.Threading.AbandonedMutexException] { }
@@ -42,8 +42,8 @@ $ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Engine     = Join-Path $ScriptDir 'TV-VPN.ps1'
 $Guide      = Join-Path $ScriptDir 'ИНСТРУКЦИЯ.txt'
 $Settings   = Join-Path $ScriptDir 'settings.json'
-$IconPath   = Join-Path $ScriptDir 'AegisTV-dark.ico'
-if (-not (Test-Path $IconPath)) { $IconPath = Join-Path $ScriptDir 'AegisTV-dark2.ico' }
+$IconPath   = Join-Path $ScriptDir 'TVVPN-dark.ico'
+if (-not (Test-Path $IconPath)) { $IconPath = Join-Path $ScriptDir 'TVVPN-dark2.ico' }
 if (-not (Test-Path $IconPath)) { $IconPath = Join-Path $ScriptDir 'appicon.ico' }
 $GuiLog     = Join-Path $ScriptDir 'TV-VPN-GUI.log'
 
@@ -56,7 +56,7 @@ function Write-GLog {
 
 trap {
     Write-GLog ('FATAL: ' + $_.Exception.ToString())
-    try { [System.Windows.MessageBox]::Show($_.Exception.Message, 'Aegis TV', 'OK', 'Error') | Out-Null } catch { }
+    try { [System.Windows.MessageBox]::Show($_.Exception.Message, 'TV VPN', 'OK', 'Error') | Out-Null } catch { }
     exit 1
 }
 
@@ -70,7 +70,7 @@ try {
     Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-public static class AegisAppId {
+public static class TVVPNAppId {
     [DllImport("shell32.dll", SetLastError = true)]
     public static extern int SetCurrentProcessExplicitAppUserModelID(
         [MarshalAs(UnmanagedType.LPWStr)] string appId);
@@ -78,7 +78,7 @@ public static class AegisAppId {
     public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 }
 '@ -ErrorAction SilentlyContinue
-    [void][AegisAppId]::SetCurrentProcessExplicitAppUserModelID('Aegis.TV.VPN')
+    [void][TVVPNAppId]::SetCurrentProcessExplicitAppUserModelID('TVVPN.TV.VPN')
 } catch { }
 
 # Движок запускается отдельным процессом. Job Object с KILL_ON_JOB_CLOSE
@@ -90,7 +90,7 @@ try {
 using System;
 using System.Runtime.InteropServices;
 
-public static class AegisEngineJob
+public static class TVVPNEngineJob
 {
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr CreateJobObject(IntPtr securityAttributes, string name);
@@ -166,7 +166,7 @@ public static class AegisEngineJob
     }
 }
 '@ -ErrorAction Stop
-    $script:EngineJobReady = [AegisEngineJob]::Init()
+    $script:EngineJobReady = [TVVPNEngineJob]::Init()
     Write-GLog ('engine job: ' + $(if ($script:EngineJobReady) { 'kill-on-close ready' } else { 'init failed' }))
 } catch {
     $script:EngineJobReady = $false
@@ -201,8 +201,8 @@ $script:ThemeHints = @{
 }
 
 $script:SettingsData = [ordered]@{
-    profileName = 'Aegis TV'
-    ssid        = 'Aegis TV'
+    profileName = 'TV VPN'
+    ssid        = 'TV VPN'
     password    = 'ChangeMe-1234'
     stars       = 'anim'
     theme       = 'stars'
@@ -250,7 +250,7 @@ $Targets = @(
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="Aegis TV" Width="980" Height="730"
+        Title="TV VPN — телевизор" Width="980" Height="730"
         WindowStyle="None" Background="#0A0A0A"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
         TextOptions.TextFormattingMode="Display"
@@ -831,7 +831,7 @@ $Targets = @(
               </TextBlock>
             </Border>
             <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-              <TextBlock Text="Aegis TV" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextMain}"/>
+              <TextBlock Text="TV VPN" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextMain}"/>
               <TextBlock Name="ProfileCaption" Text="LG VPN · прозрачный шлюз" FontSize="11"
                          Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
             </StackPanel>
@@ -1109,7 +1109,7 @@ $Targets = @(
                   </Border>
                 </Grid>
 
-                <TextBlock Name="SsidText" Text="Aegis TV" FontSize="25" FontWeight="SemiBold"
+                <TextBlock Name="SsidText" Text="TV VPN" FontSize="25" FontWeight="SemiBold"
                            Foreground="{StaticResource TextMain}" Margin="0,12,0,0" TextTrimming="CharacterEllipsis"/>
 
                 <Grid Margin="0,10,0,0">
@@ -1361,7 +1361,7 @@ $Targets = @(
               <Grid>
                 <StackPanel>
                   <TextBlock Text="Настройки" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextMain}"/>
-                  <TextBlock Name="SettingsProfileCaption" Text="Aegis TV" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0"/>
+                  <TextBlock Name="SettingsProfileCaption" Text="TV VPN" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0"/>
                 </StackPanel>
                 <Button Name="BtnCloseSettings" Style="{StaticResource TitleBtn}" Content="&#xE8BB;" HorizontalAlignment="Right" VerticalAlignment="Top"/>
               </Grid>
@@ -1531,13 +1531,13 @@ function Get-State {
         if (Test-TcpPort -Address '127.0.0.1' -Port $p) { $s.Vpn = $true; $s.Port = $p; break }
     }
 
-    $ad = Get-NetAdapter -Name 'AegisTvTun' -ErrorAction SilentlyContinue
+    $ad = Get-NetAdapter -Name 'TVVPNTvTun' -ErrorAction SilentlyContinue
     if ($ad) {
         $s.Tun = ($ad.Status -eq 'Up')
         $s.TunStatus = [string]$ad.Status
     }
 
-    $s.Routes = @(Get-NetRoute -InterfaceAlias 'AegisTvTun' -ErrorAction SilentlyContinue |
+    $s.Routes = @(Get-NetRoute -InterfaceAlias 'TVVPNTvTun' -ErrorAction SilentlyContinue |
         Where-Object { $Targets -contains $_.DestinationPrefix }).Count
 
     $s.Connected = ($s.Hotspot -and $s.Vpn -and $s.Tun -and ($s.Routes -gt 0))
@@ -3020,7 +3020,7 @@ function Stop-Conflicts {
     return ($killed -join ', ')
 }
 
-# Happ (xray) использует порт 10808. Aegis TV тоже опирается на Happ как на
+# Happ (xray) использует порт 10808. TV VPN тоже опирается на Happ как на
 # uplink, поэтому при включении спрашиваем пользователя, а не ломаем сессию.
 # TgWsProxy сюда не входит: у него отдельный порт 4124.
 function Get-ExternalProxyConflicts {
@@ -3117,9 +3117,9 @@ function Start-Engine {
     param([string]$Action, [string]$BusyText, [switch]$Force, [switch]$KeepVpn)
     if ($script:Busy -and -not $Force) { return }
 
-    # Happ уже может работать у пользователя. Aegis использует Happ как
+    # Happ уже может работать у пользователя. TV VPN использует Happ как
     # uplink и переключит его сервер, поэтому честно предупреждаем. При
-    # выключении Aegis чужой Happ не закрывается. TgWsProxy не конфликтует:
+    # выключении TV VPN чужой Happ не закрывается. TgWsProxy не конфликтует:
     # у него свой порт 4124, его не трогаем и не требуем закрывать.
     if ($Action -eq 'On') {
         $ext = @(Get-ExternalProxyConflicts)
@@ -3129,8 +3129,8 @@ function Start-Engine {
             $who = ($names -join ', ')
             Write-GLog ('enable with existing Happ: ' + ($ext -join ', '))
             $answer = [System.Windows.MessageBox]::Show(
-                "Сейчас уже работает $who.`n`nAegis TV использует Happ как uplink и переключит его сервер. После выключения Aegis сам Happ останется запущенным.`n`nПродолжить?",
-                'Aegis TV', 'YesNo', 'Question')
+                "Сейчас уже работает $who.`n`nTV VPN использует Happ как uplink и переключит его сервер. После выключения TV VPN сам Happ останется запущенным.`n`nПродолжить?",
+                'TV VPN', 'YesNo', 'Question')
             if ($answer -ne 'Yes') {
                 Write-GLog 'enable cancelled: user declined existing Happ'
                 return
@@ -3174,7 +3174,7 @@ function Start-Engine {
     # дочерние процессы (vpn-toggle, selector, curl) останавливаются.
     if ($script:EngineJobReady -and $script:Proc) {
         try {
-            if (-not [AegisEngineJob]::Add($script:Proc.Handle)) {
+            if (-not [TVVPNEngineJob]::Add($script:Proc.Handle)) {
                 Write-GLog ('engine job assign failed (win32 ' + [Runtime.InteropServices.Marshal]::GetLastWin32Error() + ')')
             }
         } catch { Write-GLog ('engine job assign: ' + $_.Exception.Message) }
@@ -3223,7 +3223,7 @@ function Start-Engine {
                     Write-GLog ('enable failed, conflicts found: ' + $names)
                     $answer = [System.Windows.MessageBox]::Show(
                         "Включить не удалось. Запущены: $names — они перехватывают трафик и рвут VPN-туннель.`n`nУбить их и повторить включение?",
-                        'Aegis TV', 'YesNo', 'Warning')
+                        'TV VPN', 'YesNo', 'Warning')
                     if ($answer -eq 'Yes') {
                         Stop-Conflicts | Out-Null
                         Start-Engine 'On' 'Повторяю включение после очистки конфликтов:'
@@ -3307,7 +3307,7 @@ function Set-VpnUserOff {
     $m = $null
     try {
         $f = Join-Path $env:LOCALAPPDATA 'vpn\vpn-state.json'
-        $m = New-Object System.Threading.Mutex($false, 'Local\aegis-vpn-state')
+        $m = New-Object System.Threading.Mutex($false, 'Local\tvvpn-vpn-state')
         try { [void]$m.WaitOne([TimeSpan]::FromSeconds(5)) } catch [System.Threading.AbandonedMutexException] { }
         $o = [ordered]@{ state = 'off'; updated = (Get-Date).ToString('o'); reason = 'user' }
         $o | ConvertTo-Json -Compress | Set-Content $f -Encoding UTF8
@@ -3412,11 +3412,11 @@ function Initialize-Tray {
         } else {
             $ni.Icon = [System.Drawing.SystemIcons]::Shield
         }
-        $ni.Text = 'Aegis TV — VPN для телевизора'
+        $ni.Text = 'TV VPN — VPN для телевизора'
         $ni.Visible = $true
 
         $menu = New-Object System.Windows.Forms.ContextMenuStrip
-        $miOpen = New-Object System.Windows.Forms.ToolStripMenuItem('Открыть Aegis TV')
+        $miOpen = New-Object System.Windows.Forms.ToolStripMenuItem('Открыть TV VPN')
         $miOpen.Add_Click({ Show-MainWindow })
         [void]$menu.Items.Add($miOpen)
         $miRepair = New-Object System.Windows.Forms.ToolStripMenuItem('Починить окно')
@@ -3459,7 +3459,7 @@ function Initialize-Tray {
 function Hide-ToTray {
     $Window.Hide()
     if ($script:Tray) {
-        try { $script:Tray.ShowBalloonTip(1600, 'Aegis TV', 'Свёрнуто в трей. Двойной щелчок — открыть.', 'None') } catch { }
+        try { $script:Tray.ShowBalloonTip(1600, 'TV VPN', 'Свёрнуто в трей. Двойной щелчок — открыть.', 'None') } catch { }
     }
 }
 
@@ -3615,7 +3615,7 @@ $Window.FindName('BtnOffAll').Add_Click({
     if ($script:Busy) { return }
     $r = [System.Windows.MessageBox]::Show(
         'Выключить VPN и Wi-Fi хот-спот? Телевизор потеряет сеть.',
-        'Aegis TV', 'YesNo', 'Question')
+        'TV VPN', 'YesNo', 'Question')
     if ($r -eq [System.Windows.MessageBoxResult]::Yes) {
         Start-Engine 'OffAll' 'Выключаю всё…'
     }
@@ -3741,12 +3741,12 @@ $script:GetStateScript = {
             if ($t.Wait(300) -and $c.Connected) { $s.Vpn = $true; $s.Port = $p; break }
         } catch { } finally { $c.Close() }
     }
-    $ad = Get-NetAdapter -Name 'AegisTvTun' -ErrorAction SilentlyContinue
+    $ad = Get-NetAdapter -Name 'TVVPNTvTun' -ErrorAction SilentlyContinue
     if ($ad) {
         $s.Tun = ($ad.Status -eq 'Up')
         $s.TunStatus = [string]$ad.Status
     }
-    $s.Routes = @(Get-NetRoute -InterfaceAlias 'AegisTvTun' -ErrorAction SilentlyContinue |
+    $s.Routes = @(Get-NetRoute -InterfaceAlias 'TVVPNTvTun' -ErrorAction SilentlyContinue |
         Where-Object { $Targets -contains $_.DestinationPrefix }).Count
     $s.Connected = ($s.Hotspot -and $s.Vpn -and $s.Tun -and ($s.Routes -gt 0))
     return $s
@@ -3848,7 +3848,7 @@ $script:HealTimer.Add_Tick({
         if (Test-VpnOffIntent) {
             if (-not $script:HealManualOffShown) {
                 $script:HealManualOffShown = $true
-                Show-Toast 'VPN отключён. Aegis TV сам его не включает — нажмите кнопку при необходимости.' 'info'
+                Show-Toast 'VPN отключён. TV VPN сам его не включает — нажмите кнопку при необходимости.' 'info'
             }
             return
         }
@@ -3867,7 +3867,7 @@ $script:HealTimer.Add_Tick({
                 } elseif (-not $script:HealManualOffShown) {
                     # VPN выключили руками — уважаем это и ничего не запускаем.
                     $script:HealManualOffShown = $true
-                    Show-Toast 'VPN отключён. Aegis TV сам его не включает — нажмите кнопку при необходимости.' 'info'
+                    Show-Toast 'VPN отключён. TV VPN сам его не включает — нажмите кнопку при необходимости.' 'info'
                 }
             } elseif ($r.Fixed) {
                 Show-Toast ('Автоисправление: мёртвый сервер заменён на живой.') 'ok'
@@ -4055,9 +4055,9 @@ $Window.Add_Loaded({
         try {
             $hwnd = (New-Object System.Windows.Interop.WindowInteropHelper($Window)).Handle
             $round = 2   # DWMWCP_ROUND
-            [void][AegisAppId]::DwmSetWindowAttribute($hwnd, 33, [ref]$round, 4)
+            [void][TVVPNAppId]::DwmSetWindowAttribute($hwnd, 33, [ref]$round, 4)
             $dark = 1    # DWMWA_USE_IMMERSIVE_DARK_MODE
-            [void][AegisAppId]::DwmSetWindowAttribute($hwnd, 20, [ref]$dark, 4)
+            [void][TVVPNAppId]::DwmSetWindowAttribute($hwnd, 20, [ref]$dark, 4)
             Write-GLog 'dwm corners applied'
         } catch { Write-GLog ('dwm corners: ' + $_.Exception.Message) }
     }

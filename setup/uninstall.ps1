@@ -6,7 +6,7 @@ $dir = $PSScriptRoot.TrimEnd('\')
 # ---------- самоповышение ----------
 $id = [Security.Principal.WindowsIdentity]::GetCurrent()
 $isAdmin = (New-Object Security.Principal.WindowsPrincipal($id)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-if (-not $isAdmin -and $env:AEGIS_NO_ELEVATE -ne '1') {
+if (-not $isAdmin -and $env:TVVPN_NO_ELEVATE -ne '1') {
   $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', ('"' + $PSCommandPath + '"'))
   if ($Quiet) { $argList += '-Quiet' }
   try { Start-Process -FilePath 'powershell.exe' -ArgumentList $argList -Verb RunAs -Wait; exit 0 } catch { exit 1 }
@@ -16,8 +16,8 @@ Add-Type -AssemblyName System.Windows.Forms
 
 if (-not $Quiet) {
   $answer = [System.Windows.Forms.MessageBox]::Show(
-    "Удалить Aegis VPN?" + [Environment]::NewLine + [Environment]::NewLine + $dir + [Environment]::NewLine + [Environment]::NewLine + 'Ярлыки и автозапуск будут удалены. Логи и настройки в этой папке тоже удалятся.',
-    'Aegis VPN — удаление',
+    "Удалить TV VPN?" + [Environment]::NewLine + [Environment]::NewLine + $dir + [Environment]::NewLine + [Environment]::NewLine + 'Ярлыки и автозапуск будут удалены. Логи и настройки в этой папке тоже удалятся.',
+    'TV VPN — удаление',
     [System.Windows.Forms.MessageBoxButtons]::YesNo,
     [System.Windows.Forms.MessageBoxIcon]::Question,
     [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
@@ -60,28 +60,28 @@ foreach ($p in @(Get-RootProcesses $dir)) {
 Start-Sleep -Milliseconds 900
 
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-foreach ($name in @('Aegis VPN', 'Happ', 'VPN Watchdog Loop', 'AegisVPN')) {
+foreach ($name in @('TV VPN', 'Happ', 'VPN Watchdog Loop', 'TVVPN')) {
   try { Remove-ItemProperty -Path $run -Name $name -ErrorAction SilentlyContinue } catch { }
 }
 foreach ($key in @(
-    'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AegisVPN',
-    'HKCU:\Software\AegisVPN')) {
+    'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TVVPN',
+    'HKCU:\Software\TVVPN')) {
   try { Remove-Item -Path $key -Recurse -Force -ErrorAction SilentlyContinue } catch { }
 }
 
 $desktop = [Environment]::GetFolderPath('Desktop')
 $programs = [Environment]::GetFolderPath('Programs')
 foreach ($lnk in @(
-    (Join-Path $desktop 'Aegis VPN.lnk'),
-    (Join-Path $programs 'Aegis VPN.lnk'),
-    (Join-Path $programs 'Aegis VPN\Aegis VPN.lnk'),
-    (Join-Path $programs 'Aegis VPN\Удалить Aegis VPN.lnk'),
-    (Join-Path $desktop 'Aegis TV.lnk'),
-    (Join-Path $programs 'Aegis TV.lnk'))) {
+    (Join-Path $desktop 'VPN.lnk'),
+    (Join-Path $programs 'VPN.lnk'),
+    (Join-Path $programs 'TV VPN\VPN.lnk'),
+    (Join-Path $programs 'TV VPN\Удалить VPN.lnk'),
+    (Join-Path $desktop 'TV VPN.lnk'),
+    (Join-Path $programs 'TV VPN.lnk'))) {
   try { if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force } } catch { }
 }
 try {
-  $group = Join-Path $programs 'Aegis VPN'
+  $group = Join-Path $programs 'TV VPN'
   if ((Test-Path -LiteralPath $group) -and -not (Get-ChildItem -LiteralPath $group -Force -ErrorAction SilentlyContinue)) {
     Remove-Item -LiteralPath $group -Force -ErrorAction SilentlyContinue
   }
@@ -90,7 +90,7 @@ try {
 $looksLikeApp = (Test-Path -LiteralPath (Join-Path $dir 'VPNControl.ps1')) -or (Test-Path -LiteralPath (Join-Path $dir 'install-info.json'))
 
 if (-not $Quiet) {
-  [System.Windows.Forms.MessageBox]::Show('Aegis VPN удалён.' + [Environment]::NewLine + 'Папка программы будет очищена через несколько секунд.', 'Aegis VPN', [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Information) | Out-Null
+  [System.Windows.Forms.MessageBox]::Show('TV VPN удалён.' + [Environment]::NewLine + 'Папка программы будет очищена через несколько секунд.', 'TV VPN', [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Information) | Out-Null
 }
 
 if ($looksLikeApp -and $dir -and $dir -ne [IO.Path]::GetPathRoot($dir).TrimEnd('\')) {

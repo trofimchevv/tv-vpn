@@ -1,4 +1,4 @@
-﻿# Aegis VPN -> LG TV via Wi-Fi hotspot
+﻿# TV VPN -> LG TV via Wi-Fi hotspot
 # Один файл-помощник: поднимает хот-спот, проверяет VPN и включает прозрачный шлюз.
 # Запускать через TV-VPN.bat (двойной клик). Для включения/выключения нужны права администратора.
 
@@ -15,7 +15,7 @@ $ErrorActionPreference = 'Stop'
 
 $Dir             = Split-Path -Parent $MyInvocation.MyCommand.Path
 $LogFile         = Join-Path $Dir 'TV-VPN.log'
-$TunName         = 'AegisTvTun'
+$TunName         = 'TVVPNTvTun'
 $OldTunName      = 'HappGwTun'
 $TunIp           = '10.210.0.1'
 $HotspotIp       = '192.168.137.1'
@@ -24,8 +24,8 @@ $HotspotCidr     = '192.168.137.0/24'
 # Настройки хранятся отдельно, чтобы их можно было менять без правки скрипта.
 $SettingsFile    = Join-Path $Dir 'settings.json'
 $script:Settings = [ordered]@{
-    profileName = 'Aegis TV'
-    ssid        = 'Aegis TV'
+    profileName = 'TV VPN'
+    ssid        = 'TV VPN'
     password    = 'ChangeMe-1234'
 }
 if (Test-Path $SettingsFile) {
@@ -50,7 +50,7 @@ $SingBoxErrLog   = Join-Path $Dir 'singbox-tun.err.log'
 $DnsProxy        = Join-Path $env:LOCALAPPDATA 'vpn\dnsproxy\windows-amd64\dnsproxy.exe'
 $VpnToggle       = Join-Path $env:LOCALAPPDATA 'vpn\vpn-toggle.ps1'
 $HappCandidates  = @((Join-Path $env:LOCALAPPDATA 'Happ\Happ.exe'), 'C:\Program Files\FlyFrogLLC\Happ\Happ.exe')
-$FirewallName    = 'Aegis TV hotspot (all)'
+$FirewallName    = 'TV VPN hotspot (all)'
 $GithubTestIp    = '142.250.72.14'
 $VpnStateFile    = Join-Path $env:LOCALAPPDATA 'vpn\vpn-state.json'
 # Момент явного запроса "включить" (его передаёт GUI/консоль). Если
@@ -106,7 +106,7 @@ function Enter-ActionLock {
     param([string]$Name, [int]$TimeoutSec = 30)
     if ($Name -eq 'Status') { return $true }
     try {
-        $script:ActionMutex = New-Object System.Threading.Mutex($false, 'Local\AegisTvVpnAction')
+        $script:ActionMutex = New-Object System.Threading.Mutex($false, 'Local\TVVPNTvVpnAction')
         try {
             if ($script:ActionMutex.WaitOne([TimeSpan]::FromSeconds($TimeoutSec))) { return $true }
         } catch [System.Threading.AbandonedMutexException] {
@@ -138,7 +138,7 @@ function Stop-ConflictTools {
     }
     if ($names.Count -gt 0) {
         throw ('Найдены конфликтующие программы: ' + ($names -join ', ') +
-            '. Закройте их вручную или через кнопку «Убрать конфликты» в Aegis TV.')
+            '. Закройте их вручную или через кнопку «Убрать конфликты» в TV VPN.')
     }
 }
 
@@ -152,7 +152,7 @@ function Invoke-VpnStateLock {
     param([scriptblock]$Body)
     $m = $null
     try {
-        $m = New-Object System.Threading.Mutex($false, 'Local\aegis-vpn-state')
+        $m = New-Object System.Threading.Mutex($false, 'Local\tvvpn-vpn-state')
         try { [void]$m.WaitOne([TimeSpan]::FromSeconds(5)) } catch [System.Threading.AbandonedMutexException] { }
         return (& $Body)
     } finally {
@@ -221,12 +221,12 @@ function Set-VpnState {
     }
     if ($r -eq 'cancelled') {
         Write-Log 'not setting state on: user turned VPN off'
-        throw 'AEGIS_CANCELLED'
+        throw 'TVVPN_CANCELLED'
     }
 }
 
 function Assert-NotCancelled {
-    if (Test-VpnUserOff) { throw 'AEGIS_CANCELLED' }
+    if (Test-VpnUserOff) { throw 'TVVPN_CANCELLED' }
 }
 
 function Test-Admin {
@@ -542,21 +542,21 @@ function Ensure-Vpn {
 
     # Конфликтующие программы (zapret/winws, Cloudflare WARP) — чужие процессы
     # пользователя. Никогда не убиваем их молча: сообщаем и выходим, а окно
-    # Aegis TV само предложит убрать конфликты с подтверждением.
+    # TV VPN само предложит убрать конфликты с подтверждением.
     $conflicts = @()
     foreach ($name in @('winws')) {
         if (Get-Process -Name $name -ErrorAction SilentlyContinue) { $conflicts += $name }
     }
     if ($conflicts.Count -gt 0) {
-        throw ('VPN выключен, но включению мешают: ' + ($conflicts -join ', ') + '. Закройте их или нажмите «Убрать конфликты» в Aegis TV.')
+        throw ('VPN выключен, но включению мешают: ' + ($conflicts -join ', ') + '. Закройте их или нажмите «Убрать конфликты» в TV VPN.')
     }
 
     Assert-NotCancelled
 
-    # Если VPN выключен — включаем его тем же механизмом, что и Aegis VPN,
+    # Если VPN выключен — включаем его тем же механизмом, что и TV VPN,
     # чтобы пользователю не нужно было ничего нажимать вручную.
     if (Test-Path $VpnToggle) {
-        Write-Step 'VPN выключен, включаю автоматически (Aegis)...'
+        Write-Step 'VPN выключен, включаю автоматически (TV VPN)...'
         $req = if ($script:GatewayRequestedAt) { $script:GatewayRequestedAt.ToString('o') } else { [DateTimeOffset]::Now.ToString('o') }
         try {
             & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $VpnToggle -Action on -RequestedAt $req | Out-Null
@@ -611,7 +611,7 @@ function Ensure-Vpn {
     }
 
     Write-Host ''
-    Write-Host '  ВАЖНО: в окне Happ (или Aegis VPN) выбери рабочий сервер' -ForegroundColor Yellow
+    Write-Host '  ВАЖНО: в окне Happ (или TV VPN) выбери рабочий сервер' -ForegroundColor Yellow
     Write-Host '  и нажми "Подключить". Я жду до 3 минут.' -ForegroundColor Yellow
     Write-Host ''
 
@@ -628,7 +628,7 @@ function Ensure-Vpn {
         }
     }
 
-    throw 'VPN не подключился. Открой Happ/Aegis VPN, подключись и запусти TV-VPN.bat снова.'
+    throw 'VPN не подключился. Открой Happ/TV VPN, подключись и запусти TV-VPN.bat снова.'
 }
 
 function Ensure-DnsProxy {
@@ -779,7 +779,7 @@ function Stop-TunSingBox {
     $killed = 0
 
     # Останавливаем только тот sing-box, который поднят для ТВ (его командная строка
-    # содержит tv-tun). Основной sing-box Aegis на порту 1080 не трогаем.
+    # содержит tv-tun). Основной sing-box TV VPN на порту 1080 не трогаем.
     foreach ($exe in @('sing-box-tv.exe', 'sing-box.exe')) {
         $procs = @(Get-CimInstance Win32_Process -Filter ("Name='" + $exe + "'") -ErrorAction SilentlyContinue)
         foreach ($p in $procs) {
@@ -833,7 +833,7 @@ function Start-Gateway {
     if (-not (Set-VpnConnectingIfAllowed)) {
         Write-Log ('enable cancelled before start: state=off since ' +
             (Get-IntentUpdatedAt (Get-VpnIntent)).ToString('o'))
-        throw 'AEGIS_CANCELLED'
+        throw 'TVVPN_CANCELLED'
     }
 
     # Время запроса: если пользователь выключит VPN позже этого момента,
@@ -887,12 +887,12 @@ function Start-Gateway {
         throw ('TUN-адаптер не появился. Смотри лог: ' + $SingBoxLog)
     }
     Write-Step 'TUN-адаптер поднят'
-    if (Test-VpnUserOff) { Remove-Gateway; throw 'AEGIS_CANCELLED' }
+    if (Test-VpnUserOff) { Remove-Gateway; throw 'TVVPN_CANCELLED' }
 
     Set-DnsClientServerAddress -InterfaceAlias $TunName -ServerAddresses @('8.8.8.8') -ErrorAction SilentlyContinue
     $hotspotAlias = Start-Hotspot
     Disable-AdapterPowerSave
-    if (Test-VpnUserOff) { Remove-Gateway; throw 'AEGIS_CANCELLED' }
+    if (Test-VpnUserOff) { Remove-Gateway; throw 'TVVPN_CANCELLED' }
 
     Set-NetIPInterface -InterfaceAlias $TunName -Forwarding Enabled -AddressFamily IPv4
     Set-NetIPInterface -InterfaceAlias $hotspotAlias -Forwarding Enabled -AddressFamily IPv4
@@ -911,7 +911,7 @@ function Start-Gateway {
         Remove-Gateway
         throw 'Не удалось добавить маршруты в VPN. Смотри лог.'
     }
-    if (Test-VpnUserOff) { Remove-Gateway; throw 'AEGIS_CANCELLED' }
+    if (Test-VpnUserOff) { Remove-Gateway; throw 'TVVPN_CANCELLED' }
 
     # Правило создаём заново, чтобы оно не было привязано к старому имени адаптера.
     Get-NetFirewallRule -DisplayName $FirewallName -ErrorAction SilentlyContinue |
@@ -936,7 +936,7 @@ function Start-Gateway {
     $code = ''
     for ($try = 1; $try -le 3; $try++) {
         Start-Sleep 2
-        if (Test-VpnUserOff) { Remove-Gateway; throw 'AEGIS_CANCELLED' }
+        if (Test-VpnUserOff) { Remove-Gateway; throw 'TVVPN_CANCELLED' }
         $code = & curl.exe -s -o NUL -w '%{http_code}' --max-time 15 'https://www.google.com/generate_204'
         $code = ("$code").Trim()
         Write-Log ('self-check google try ' + $try + '=' + $code)
@@ -949,12 +949,12 @@ function Start-Gateway {
         if (Invoke-ServerSelector) {
             for ($i = 0; $i -lt 20; $i++) {
                 Start-Sleep 2
-                if (Test-VpnUserOff) { Remove-Gateway; throw 'AEGIS_CANCELLED' }
+                if (Test-VpnUserOff) { Remove-Gateway; throw 'TVVPN_CANCELLED' }
                 $port = Get-WorkingVpnPort
                 if ($port -and (Test-VpnLive $port)) { break }
             }
             for ($try = 1; $try -le 3; $try++) {
-                if (Test-VpnUserOff) { Remove-Gateway; throw 'AEGIS_CANCELLED' }
+                if (Test-VpnUserOff) { Remove-Gateway; throw 'TVVPN_CANCELLED' }
                 $code = & curl.exe -s -o NUL -w '%{http_code}' --max-time 15 'https://www.google.com/generate_204'
                 $code = ("$code").Trim()
                 Write-Log ('self-check google retry ' + $try + '=' + $code)
@@ -965,14 +965,14 @@ function Start-Gateway {
     if ($code -ne '204') {
         Write-Host ('Google через VPN не ответил (код ' + $code + '). Откатываю.') -ForegroundColor Red
         Remove-Gateway
-        throw 'VPN не пропускает трафик. Проверь Happ/Aegis VPN и попробуй снова.'
+        throw 'VPN не пропускает трафик. Проверь Happ/TV VPN и попробуй снова.'
     }
 
     $yt = & curl.exe -s -o NUL -w '%{http_code}' --max-time 20 'https://www.youtube.com/'
     $yt = ("$yt").Trim()
     Write-Log ('self-check youtube=' + $yt)
 
-    if (Test-VpnUserOff) { Remove-Gateway; throw 'AEGIS_CANCELLED' }
+    if (Test-VpnUserOff) { Remove-Gateway; throw 'TVVPN_CANCELLED' }
 
     # Сторож: если Windows сам выключит хот-спот, он поднимет его обратно.
     Start-Keeper
@@ -1068,7 +1068,7 @@ function Invoke-Action {
         if ($KeepVpn -and $Name -eq 'OffAll') { $argList += '-KeepVpn' }
         $startArgs = @{ FilePath = 'powershell.exe'; ArgumentList = $argList; Verb = 'RunAs'; WorkingDirectory = $Dir }
         if ($Auto) {
-            # В автоматическом режиме (из окна Aegis TV) не показываем консоль
+            # В автоматическом режиме (из окна TV VPN) не показываем консоль
             # и обязательно передаём -Auto дальше, иначе процесс будет ждать Enter.
             $argList += '-Auto'
             $startArgs.ArgumentList = $argList
@@ -1096,7 +1096,7 @@ function Invoke-Action {
             'Status' { Show-Status }
         }
     } catch {
-        if ($_.Exception.Message -eq 'AEGIS_CANCELLED') {
+        if ($_.Exception.Message -eq 'TVVPN_CANCELLED') {
             # Пользователь выключил VPN во время включения. Убираем всё,
             # что успели поднять, и не показываем это как ошибку.
             Write-Step 'Включение отменено: VPN выключен пользователем.'
@@ -1134,7 +1134,7 @@ function Show-Menu {
     while ($true) {
         Clear-Host
         Write-Host '================================================' -ForegroundColor Cyan
-        Write-Host '   Aegis VPN для LG телевизора по Wi-Fi' -ForegroundColor Cyan
+        Write-Host '   TV VPN для LG телевизора по Wi-Fi' -ForegroundColor Cyan
         Write-Host '================================================' -ForegroundColor Cyan
         Write-Host ''
         Write-Host '  1. Включить VPN для телевизора'

@@ -1,4 +1,4 @@
-﻿' Launch Aegis VPN service silently from its own folder.
+﻿' Launch TV VPN service silently from its own folder.
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
 dir = fso.GetParentFolderName(WScript.ScriptFullName)

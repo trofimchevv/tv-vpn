@@ -13,7 +13,7 @@ function Log($m) { Add-Content $log "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $
 foreach ($name in @('sing-box')) {
   Get-Process $name -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 }
-Remove-Item (Join-Path $dir 'aegis-started-happ.json') -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $dir 'tvvpn-started-happ.json') -Force -ErrorAction SilentlyContinue
 Start-Sleep 2
 Log 'boot: VPN forced off'
 
@@ -51,7 +51,7 @@ if (-not $loop) {
   Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',(Join-Path $dir 'watchdog-loop.ps1')) -WindowStyle Hidden
 }
 
-$gui = Get-Process powershell -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq 'Aegis VPN' }
+$gui = Get-Process powershell -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq 'TV VPN' }
 if (-not $gui) {
   $guiArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',(Join-Path $dir 'VPNControl.ps1'))
   if (-not $ShowGui) { $guiArgs += '-StartHidden' }
