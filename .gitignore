@@ -1,0 +1,43 @@
+# --- личные настройки и состояние (НИКОГДА не коммитить) ---
+settings.json
+config.json
+config-info.json
+tv-tun.json
+vpn-state.json
+install-info.json
+verified.txt
+
+# --- логи ---
+*.log
+logs/
+
+# --- подписки и ссылки ---
+links.txt
+alive.txt
+sub*.txt
+Sub*.txt
+server-*.json
+
+# --- бэкапы ---
+*.bak
+*.bak-*
+
+# --- собранные пакеты и бинарники ---
+payload.zip
+*.zip
+*.7z
+*.exe
+*.msi
+dnsproxy/
+sing-box*/
+tun2proxy/
+
+# --- зависимости и кэш ---
+node_modules/
+__pycache__/
+*.pyc
+
+# --- ОС ---
+Thumbs.db
+desktop.ini
+.DS_Store
