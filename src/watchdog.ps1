@@ -1,6 +1,12 @@
 ﻿$ErrorActionPreference = 'SilentlyContinue'
 $dir = (Join-Path $env:LOCALAPPDATA 'vpn')
 $sb  = "$dir\sing-box-1.14.3-windows-amd64\sing-box.exe"
+if (-not (Test-Path -LiteralPath $sb)) {
+  foreach ($c in @('sing-box.exe', 'sing-box-tv.exe')) {
+    $p = Join-Path $dir $c
+    if (Test-Path -LiteralPath $p) { $sb = $p; break }
+  }
+}
 $dns = "$dir\dnsproxy\windows-amd64\dnsproxy.exe"
 $cfg = "$dir\config.json"
 $log = "$dir\watchdog.log"

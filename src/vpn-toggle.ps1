@@ -9,6 +9,12 @@ $log = Join-Path $dir 'vpn-op.log'
 $stateFile = Join-Path $dir 'vpn-state.json'
 $happExe = if (Test-Path 'C:\Program Files\FlyFrogLLC\Happ\Happ.exe') { 'C:\Program Files\FlyFrogLLC\Happ\Happ.exe' } else { (Join-Path $env:LOCALAPPDATA 'Happ\Happ.exe') }
 $sb = Join-Path $dir 'sing-box-1.14.3-windows-amd64\sing-box.exe'
+if (-not (Test-Path -LiteralPath $sb)) {
+  foreach ($c in @('sing-box.exe', 'sing-box-tv.exe')) {
+    $p = Join-Path $dir $c
+    if (Test-Path -LiteralPath $p) { $sb = $p; break }
+  }
+}
 $cfg = Join-Path $dir 'config.json'
 $selector = Join-Path $dir 'vpn-select-youtube.ps1'
 

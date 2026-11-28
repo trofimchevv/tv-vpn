@@ -42,7 +42,7 @@ try {
   }
 } catch { }
 
-if (-not (Get-Process dnsproxy -ErrorAction SilentlyContinue)) {
+if ((Test-Path -LiteralPath $dns) -and -not (Get-Process dnsproxy -ErrorAction SilentlyContinue)) {
   Start-Process -FilePath $dns -ArgumentList '--listen=0.0.0.0','--port=53','--upstream=https://cloudflare-dns.com/dns-query','--upstream=https://dns.google/dns-query','--fallback=9.9.9.9' -WindowStyle Hidden
 }
 
