@@ -131,7 +131,7 @@ tv-vpn/
 ## Быстрый старт
 
 ```powershell
-git clone https://github.com/matrozi4565/tv-vpn.git
+git clone https://github.com/trofimchevv/tv-vpn.git
 cd tv-vpn
 
 # 1) Установить в %LOCALAPPDATA%\vpn и создать ярлыки
@@ -250,4 +250,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\vpn\Diagn
 
 MIT — см. [`LICENSE`](LICENSE).
 
-Автор: [@matrozi4565](https://github.com/matrozi4565)
+Автор: [@trofimchevv](https://github.com/trofimchevv)
